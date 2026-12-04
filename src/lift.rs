@@ -93,13 +93,13 @@ where
 //  -   `src` is valid for reads.
 //
 //  It is perfectly safe for `src` and `dest` to alias.
-unsafe fn replace<T>(dest: *mut ManuallyDrop<T>, src: *const ManuallyDrop<T>) -> T {
+unsafe fn replace<T>(dest: *mut ManuallyDrop<T>, src: *const ManuallyDrop<T>) -> T { unsafe {
     //  Swap, manually.
     let result = ptr::read(dest);
     ptr::copy(src, dest, 1);
 
     ManuallyDrop::into_inner(result)
-}
+}}
 
 #[cfg(test)]
 mod tests {
@@ -198,7 +198,7 @@ fn will_leak<T>(_t: &T) {
 }
 
 #[cfg(miri)]
-extern "Rust" {
+unsafe extern "Rust" {
     /// Miri-provided extern function to mark the block `ptr` points to as a "root"
     /// for some static memory. This memory and everything reachable by it is not
     /// considered leaking even if it still exists when the program terminates.
