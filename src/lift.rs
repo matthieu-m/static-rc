@@ -32,7 +32,7 @@ where
     //  -   `root` is still alive, hence any reference linked to `root` is _also_ alive.
     //  -   `root` is valid for reads.
     //  -   `slot` is valid for reads & writes.
-    unsafe { replace(slot, &root as *const _) }
+    unsafe { replace(slot, root) }
 }
 
 /// Lifts `root` into the slot provided by `fun`; returns the previous value of the slot, if any.
@@ -57,7 +57,7 @@ where
     //  -   `root` is still alive, hence any reference linked to `root` is _also_ alive.
     //  -   `root` is valid for reads.
     //  -   `slot` is valid for reads & writes.
-    unsafe { replace(slot, &root as *const _) }
+    unsafe { replace(slot, root) }
 }
 
 /// Lifts `root` into the slot provided by `fun`; returns the previous value of the slot, if any.
@@ -82,7 +82,7 @@ where
     //  -   `root` is still alive, hence any reference linked to `root` is _also_ alive.
     //  -   `root` is valid for reads.
     //  -   `slot` is valid for reads & writes.
-    unsafe { replace(slot, &root as *const _) }
+    unsafe { replace(slot, root) }
 }
 
 //  Replaces the content of `dest` with that of `src`, returns the content of `dest`.
@@ -93,10 +93,17 @@ where
 //  -   `src` is valid for reads.
 //
 //  It is perfectly safe for `src` and `dest` to alias.
-unsafe fn replace<T>(dest: *mut ManuallyDrop<T>, src: *const ManuallyDrop<T>) -> T {
+unsafe fn replace<T>(dest: *mut ManuallyDrop<T>, src: ManuallyDrop<T>) -> T {
     //  Swap, manually.
-    let result = ptr::read(dest);
-    ptr::copy(src, dest, 1);
+
+    //  Safety:
+    //  -   `dest` is valid for reads, as per pre-conditions.
+    let result = unsafe { ptr::read(dest) };
+
+    //  Safety:
+    //  -   `src` is valid for reads, as per pre-conditions.
+    //  -   `dest` is valid for writes, as per pre-conditions.
+    unsafe { ptr::copy(&src as *const _, dest, 1) };
 
     ManuallyDrop::into_inner(result)
 }
@@ -198,7 +205,7 @@ fn will_leak<T>(_t: &T) {
 }
 
 #[cfg(miri)]
-extern "Rust" {
+unsafe extern "Rust" {
     /// Miri-provided extern function to mark the block `ptr` points to as a "root"
     /// for some static memory. This memory and everything reachable by it is not
     /// considered leaking even if it still exists when the program terminates.
