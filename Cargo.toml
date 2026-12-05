@@ -36,6 +36,6 @@ nightly-coerce-unsized = []
 #   This currently requires nightly, and specifically the `dispatch_from_dyn` feature.
 nightly-dispatch-from-dyn = []
 
-#   Enables `Generator` on `StaticRc`.
-#   This currently requires nightly, and specifically the `generator_trait` feature.
-nightly-generator-trait = []
+#   Enables `Coroutine` on `StaticRc`.
+#   This currently requires nightly, and specifically the `coroutine_trait` feature.
+nightly-coroutine-trait = []
