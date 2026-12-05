@@ -58,11 +58,7 @@ impl<T, const N: usize> StaticRc<T, N, N> {
     /// assert_eq!(42, *rc);
     /// ```
     #[inline(always)]
-    pub fn new(value: T) -> Self
-    where
-        AssertLeType!(1, N): Sized,
-    {
-        #[cfg(not(feature = "compile-time-ratio"))]
+    pub fn new(value: T) -> Self {
         const { assert!(N > 0); }
 
         let pointer = NonNull::from(Box::leak(Box::new(value)));
@@ -82,11 +78,7 @@ impl<T, const N: usize> StaticRc<T, N, N> {
     /// assert_eq!(42, *rc);
     /// ```
     #[inline(always)]
-    pub fn pin(value: T) -> pin::Pin<Self>
-    where
-        AssertLeType!(1, N): Sized,
-    {
-        #[cfg(not(feature = "compile-time-ratio"))]
+    pub fn pin(value: T) -> pin::Pin<Self> {
         const { assert!(N > 0); }
 
         //  Safety:
@@ -256,11 +248,7 @@ impl<T: ?Sized, const NUM: usize, const DEN: usize> StaticRc<T, NUM, DEN> {
     /// assert_eq!(42, *rc);
     /// ```
     #[inline(always)]
-    pub unsafe fn from_raw(pointer: NonNull<T>) -> Self
-    where
-        AssertLeType!(1, NUM): Sized,
-    {
-        #[cfg(not(feature = "compile-time-ratio"))]
+    pub unsafe fn from_raw(pointer: NonNull<T>) -> Self {
         const { assert!(NUM > 0); }
 
         Self { pointer }
@@ -302,12 +290,7 @@ impl<T: ?Sized, const NUM: usize, const DEN: usize> StaticRc<T, NUM, DEN> {
     /// assert_eq!(42, *rc);
     /// ```
     #[inline(always)]
-    pub fn adjust<const N: usize, const D: usize>(this: Self) -> StaticRc<T, N, D>
-    where
-        AssertLeType!(1, N): Sized,
-        AssertEqType!(N * DEN, NUM * D): Sized,
-    {
-        #[cfg(not(feature = "compile-time-ratio"))]
+    pub fn adjust<const N: usize, const D: usize>(this: Self) -> StaticRc<T, N, D> {
         const {
             assert!(N > 0);
             assert!(NUM * D == N * DEN);
@@ -343,10 +326,9 @@ impl<T: ?Sized, const NUM: usize, const DEN: usize> StaticRc<T, NUM, DEN> {
     /// assert_eq!(*StaticRc::into_box(rc), 9);
     /// ```
     #[inline(always)]
-    pub fn as_rcref<'a>(this: &'a mut Self) -> super::StaticRcRef<'a, T, NUM, DEN>
-    where
-        AssertLeType!(1, NUM): Sized,
-    {
+    pub fn as_rcref<'a>(this: &'a mut Self) -> super::StaticRcRef<'a, T, NUM, DEN> {
+        const { assert!(NUM > 0); }
+
         //  Safety:
         //  -   The public documentation says that `StaticRcRef::from_raw`
         //      can only be called on pointers returned from `StaticRcRef::into_raw`.
@@ -387,13 +369,7 @@ impl<T: ?Sized, const NUM: usize, const DEN: usize> StaticRc<T, NUM, DEN> {
     /// Full::join(one, two);
     /// ```
     #[inline(always)]
-    pub fn split<const A: usize, const B: usize>(this: Self) -> (StaticRc<T, A, DEN>, StaticRc<T, B, DEN>)
-    where
-        AssertLeType!(1, A): Sized,
-        AssertLeType!(1, B): Sized,
-        AssertEqType!(A + B, NUM): Sized,
-    {
-        #[cfg(not(feature = "compile-time-ratio"))]
+    pub fn split<const A: usize, const B: usize>(this: Self) -> (StaticRc<T, A, DEN>, StaticRc<T, B, DEN>) {
         const {
             assert!(A > 0);
             assert!(B > 0);
@@ -423,12 +399,7 @@ impl<T: ?Sized, const NUM: usize, const DEN: usize> StaticRc<T, NUM, DEN> {
     /// Full::join_array(array);
     /// ```
     #[inline(always)]
-    pub fn split_array<const N: usize, const DIM: usize>(this: Self) -> [StaticRc<T, N, DEN>; DIM]
-    where
-        AssertEqType!(N * DIM, NUM ): Sized,
-        AssertLeType!(mem::size_of::<[StaticRc<T, N, DEN>; DIM]>(), usize::MAX / 2 + 1): Sized,
-    {
-        #[cfg(not(feature = "compile-time-ratio"))]
+    pub fn split_array<const N: usize, const DIM: usize>(this: Self) -> [StaticRc<T, N, DEN>; DIM] {
         const {
             assert!(NUM == N * DIM);
             assert!(mem::size_of::<[StaticRc<T, N, DEN>; DIM]>() <= (isize::MAX as usize));
@@ -477,10 +448,9 @@ impl<T: ?Sized, const NUM: usize, const DEN: usize> StaticRc<T, NUM, DEN> {
     /// assert_eq!(42, *rc);
     /// ```
     #[inline(always)]
-    pub fn join<const A: usize, const B: usize>(left: StaticRc<T, A, DEN>, right: StaticRc<T, B, DEN>) -> Self
-    where
-        AssertEqType!(NUM, A + B): Sized,
-    {
+    pub fn join<const A: usize, const B: usize>(left: StaticRc<T, A, DEN>, right: StaticRc<T, B, DEN>) -> Self {
+        const { assert!(NUM == A + B); }
+
         let (left, right) = Self::validate_pair(left, right);
 
         //  Safety:
@@ -517,10 +487,9 @@ impl<T: ?Sized, const NUM: usize, const DEN: usize> StaticRc<T, NUM, DEN> {
     pub unsafe fn join_unchecked<const A: usize, const B: usize>(
         left: StaticRc<T, A, DEN>,
         right: StaticRc<T, B, DEN>,
-    ) -> Self
-    where
-        AssertEqType!(NUM, A + B): Sized,
-    {
+    ) -> Self {
+        const { assert!(NUM == A + B); }
+
         #[cfg(debug_assertions)]
         let (left, right) = Self::validate_pair(left, right);
 
@@ -549,11 +518,12 @@ impl<T: ?Sized, const NUM: usize, const DEN: usize> StaticRc<T, NUM, DEN> {
     /// assert_eq!(42, *rc);
     /// ```
     #[inline(always)]
-    pub fn join_array<const N: usize, const DIM: usize>(array: [StaticRc<T, N, DEN>; DIM]) -> Self
-    where
-        AssertLeType!(1, NUM): Sized,
-        AssertEqType!(N * DIM, NUM): Sized,
-    {
+    pub fn join_array<const N: usize, const DIM: usize>(array: [StaticRc<T, N, DEN>; DIM]) -> Self {
+        const {
+            assert!(N > 0);
+            assert!(N * DIM == NUM);
+        }
+
         let array = Self::validate_array(array);
 
         unsafe { Self::join_array_impl(array) }
@@ -585,10 +555,12 @@ impl<T: ?Sized, const NUM: usize, const DEN: usize> StaticRc<T, NUM, DEN> {
     #[inline(always)]
     pub unsafe fn join_array_unchecked<const N: usize, const DIM: usize>(array: [StaticRc<T, N, DEN>; DIM])
         -> Self
-    where
-        AssertLeType!(1, NUM): Sized,
-        AssertEqType!(N * DIM, NUM): Sized,
     {
+        const {
+            assert!(NUM > 0);
+            assert!(N * DIM == NUM);
+        }
+
         #[cfg(debug_assertions)]
         let array = Self::validate_array(array);
 
@@ -603,10 +575,7 @@ impl<T: ?Sized, const NUM: usize, const DEN: usize> StaticRc<T, NUM, DEN> {
         left: StaticRc<T, A, DEN>,
         right: StaticRc<T, B, DEN>,
     ) -> Self
-    where
-        AssertEqType!(NUM, A + B): Sized,
     {
-        #[cfg(not(feature = "compile-time-ratio"))]
         const { assert!(NUM == A + B); }
 
         let pointer = left.pointer;
@@ -620,11 +589,7 @@ impl<T: ?Sized, const NUM: usize, const DEN: usize> StaticRc<T, NUM, DEN> {
     #[inline(always)]
     unsafe fn join_array_impl<const N: usize, const DIM: usize>(array: [StaticRc<T, N, DEN>; DIM])
         -> Self
-    where
-        AssertLeType!(1, NUM): Sized,
-        AssertEqType!(N * DIM, NUM): Sized,
     {
-        #[cfg(not(feature = "compile-time-ratio"))]
         const {
             assert!(NUM > 0);
             assert!(NUM == N * DIM);
@@ -726,12 +691,13 @@ impl<T: ?Sized + fmt::Debug, const NUM: usize, const DEN: usize> fmt::Debug for 
     }
 }
 
-impl<T: Default, const N: usize> Default for StaticRc<T, N, N>
-where
-    AssertLeType!(1, N): Sized,
-{
+impl<T: Default, const N: usize> Default for StaticRc<T, N, N> {
     #[inline(always)]
-    fn default() -> Self { Self::new(T::default()) }
+    fn default() -> Self {
+        const { assert!(N > 0); }
+
+        Self::new(T::default())
+    }
 }
 
 impl<T: ?Sized, const NUM: usize, const DEN: usize> ops::Deref for StaticRc<T, NUM, DEN> {
